@@ -86,7 +86,7 @@ section('2. Every apps/api fallback points at the same service')
   const AGENTS_ENV = /^AGENTS?(_[A-Z]+)*_URL$|^AGENT_SERVICE_URL$/
   const offenders = []
   for (const f of walk('apps/api/src')) {
-    for (const m of read(f).matchAll(/process\.env\.([A-Z_]+)\s*\?\?\s*'http:\/\/localhost:(\d{4,5})'/g)) {
+    for (const m of read(f).matchAll(/process\.env\.([A-Z_]+)\s*\?\?\s*(?:'http:\/\/localhost:(\d{4,5})'|`http:\/\/localhost:\$\{[^}]+\}`)/g)) {
       const [, name, port] = m
       // AGENTS_API_URL is the API's own base, not the agents service — it is
       // excluded by name below rather than by port, so a real drift still bites.
@@ -120,7 +120,7 @@ section('3. No call site reads an env var nothing defines')
   const names = new Set()
   for (const f of walk('apps/api/src')) {
     const src = read(f)
-    for (const m of src.matchAll(/process\.env\.([A-Z_]+)\s*\?\?\s*'http:\/\/localhost:\d{4,5}'/g)) {
+    for (const m of src.matchAll(/process\.env\.([A-Z_]+)\s*\?\?\s*(?:'http:\/\/localhost:\d{4,5}'|`http:\/\/localhost:\$\{[^}]+\}`)/g)) {
       names.add(m[1])
     }
   }
