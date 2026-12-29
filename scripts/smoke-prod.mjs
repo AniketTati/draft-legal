@@ -159,17 +159,23 @@ const toolRes = await fetch(`${BASE}/api/v1/agent/chat`, {
   method: 'POST', headers: HEAD,
   body: JSON.stringify({
     message: 'How many active contracts do we have? Reply with just the number.',
-    agent_mode: true,
+    // Node's ChatMessageSchema reads agentMode. agent_mode is stripped, so
+    // the old field never turned tools on and this check never hit the DB.
+    agentMode: true,
   }),
 })
 const toolBody = await toolRes.text()
 const toolMs = Date.now() - toolT0
 if (toolRes.status === 200 && toolBody.includes('[DONE]')) {
   ok('agent_mode chat completed', `${toolMs}ms`)
-  if (toolBody.includes('"trouble connecting"') || toolBody.includes('database')) {
+  const errorFrame = toolBody.match(/"type":\s*"error"[^}]*"error":\s*"([^"]+)/)
+    ?? toolBody.match(/"error":\s*"([^"]+)/)
+  if (toolBody.includes('trouble connecting')) {
     ko('agent tool callback', 'agent reported DB connection failure — API_URL not set on agents-service')
-  } else if (toolBody.includes('"error"')) {
-    ko('agent tool callback', toolBody.match(/"error":\s*"[^"]+/)?.[0] ?? 'unknown')
+  } else if (errorFrame) {
+    ko('agent tool callback', errorFrame[1].slice(0, 180))
+  } else if (!toolBody.includes('tool_call_start') && !toolBody.includes('tool_call_result')) {
+    ko('agent tool callback', 'chat finished without a tool call — agents-service did not query the API')
   } else {
     ok('agent tool callback did not surface DB error')
   }

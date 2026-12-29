@@ -160,7 +160,7 @@ try {
     // wait for one of the expected headings to actually appear in the DOM
     // before sampling, with a generous floor.
     await page
-      .locator('text=/Risk|Counterparty|Owner|Versions|Key Terms|Comments/')
+      .locator('text=/Risk|Counterparty|Owner|Versions|Key Terms|Comments|Review|Details/')
       .first()
       .waitFor({ timeout: 12_000 })
       .catch(() => {})
@@ -170,13 +170,18 @@ try {
     if (detailUrl.pathname.match(/\/contracts\/[a-z0-9]+/i)) {
       ok('navigated to /contracts/:id', detailUrl.pathname)
       const detailText = await page.evaluate(() => document.body.innerText)
-      // Expect at least one of the known sidebar headings or panels
-      const sections = ['Overview', 'Obligations', 'Key Terms', 'Risk', 'Counterparty', 'Owner', 'Versions', 'Comments']
-      const found = sections.filter(s => detailText.includes(s))
-      if (found.length >= 3) {
-        ok('contract detail page renders panels', `found: ${found.slice(0, 5).join(', ')}`)
+      // Record pages still show the classic rail. Draft / negotiate / approve
+      // contracts open the workspace, whose tabs are Review, Details, Comments.
+      const recordSections = ['Overview', 'Obligations', 'Key Terms', 'Risk', 'Counterparty', 'Owner', 'Versions', 'Comments']
+      const workspaceSections = ['Review', 'Details', 'Comments']
+      const foundRecord = recordSections.filter(s => detailText.includes(s))
+      const foundWorkspace = workspaceSections.filter(s => detailText.includes(s))
+      if (foundRecord.length >= 3) {
+        ok('contract detail page renders panels', `found: ${foundRecord.slice(0, 5).join(', ')}`)
+      } else if (foundWorkspace.length >= 3) {
+        ok('contract workspace renders panels', `found: ${foundWorkspace.join(', ')}`)
       } else {
-        ko('contract detail panels missing', `only matched: ${found.join(', ')}`)
+        ko('contract detail panels missing', `only matched: ${[...foundRecord, ...foundWorkspace].join(', ') || '(none)'}`)
       }
     } else {
       ko('navigation', `still at ${detailUrl.pathname}`)
