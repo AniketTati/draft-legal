@@ -3,6 +3,7 @@ import { priceOf, tokenCostUsd } from './model-pricing.js'
 
 describe('model pricing (docs/39 A15)', () => {
   it('prices a model by its family, the more specific name first', () => {
+    expect(priceOf('gemini-3.5-flash-lite')).toEqual({ input: 0.30, output: 2.50 })
     expect(priceOf('gemini-2.5-flash')).toEqual({ input: 0.30, output: 2.50 })
     expect(priceOf('gemini-2.5-flash-lite')).toEqual({ input: 0.10, output: 0.40 })
     expect(priceOf('gpt-4o-mini-2024-07-18')).toEqual({ input: 0.15, output: 0.60 })

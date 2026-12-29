@@ -516,7 +516,7 @@ export function SideAgentRail() {
           sessionId: sessionIdRef.current || threadIdRef.current || undefined,
           // No provider/model pin. The router picks per tier from the org's AI
           // config (apps/api/src/lib/aiRouter.ts), which is where the
-          // gemini-2.5-flash default lives — a hardcoded pin here silently
+          // gemini-3.5-flash-lite default lives — a hardcoded pin here silently
           // overrode all of it, and overrode per-org BYOK with it.
           // D.1.4a — opt into tool-binding + typed event stream.
           agentMode: true,

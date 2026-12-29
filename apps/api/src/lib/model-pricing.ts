@@ -11,6 +11,7 @@
 interface Price { input: number; output: number }
 
 const PER_MILLION: Array<{ match: RegExp; price: Price }> = [
+  { match: /gemini-3\.5-flash-lite/i, price: { input: 0.30, output: 2.50 } },
   { match: /gemini-2\.5-flash-lite/i, price: { input: 0.10, output: 0.40 } },
   { match: /gemini-2\.5-flash/i,      price: { input: 0.30, output: 2.50 } },
   { match: /gemini-2\.5-pro/i,        price: { input: 1.25, output: 10 } },

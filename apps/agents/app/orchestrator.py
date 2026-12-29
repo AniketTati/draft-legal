@@ -1003,12 +1003,28 @@ async def run_agent_chat_stream(
             tool_calls_persisted = m.get("tool_calls") or []
             tool_results_persisted = m.get("tool_results") or []
             if tool_calls_persisted:
+                # Gemini 3 requires the thought signature that arrived with
+                # each function call. Persist/restore it on additional_kwargs
+                # so the next turn's request can put it back on the part.
+                restored_signatures = [
+                    {
+                        "name": tc["name"],
+                        "id": tc.get("id"),
+                        "signature": tc.get("thought_signature"),
+                    }
+                    for tc in tool_calls_persisted
+                ]
                 ai_with_calls = AIMessage(
                     content="",
                     tool_calls=[
                         {"id": tc["id"], "name": tc["name"], "args": tc.get("args") or {}}
                         for tc in tool_calls_persisted
                     ],
+                    additional_kwargs=(
+                        {"gemini_thought_signatures": restored_signatures}
+                        if any(item.get("signature") for item in restored_signatures)
+                        else {}
+                    ),
                 )
                 messages.append(ai_with_calls)
                 for tr in tool_results_persisted:
@@ -1123,10 +1139,17 @@ async def run_agent_chat_stream(
             # (Anthropic) don't see a stray tool_result without its call.
             messages.append(ai)
 
-            for tc in tool_calls:
+            iter_signatures = (
+                (getattr(ai, "additional_kwargs", None) or {}).get("gemini_thought_signatures")
+                or []
+            )
+            for tc_index, tc in enumerate(tool_calls):
                 tc_id   = tc.get("id") or f"tc_{iteration}"
                 tc_name = tc.get("name")
                 tc_args = tc.get("args") or {}
+                tc_signature = None
+                if tc_index < len(iter_signatures) and isinstance(iter_signatures[tc_index], dict):
+                    tc_signature = iter_signatures[tc_index].get("signature")
 
                 # Tool-call budget enforcement (production audit fix).
                 # Prefer to send a structured "budget_exceeded" tool
@@ -1165,7 +1188,10 @@ async def run_agent_chat_stream(
                 }
                 # P64 — remember each call so we can replay them in
                 # the next turn's restore.
-                turn_tool_calls.append({"id": tc_id, "name": tc_name, "args": tc_args})
+                persisted_call = {"id": tc_id, "name": tc_name, "args": tc_args}
+                if tc_signature:
+                    persisted_call["thought_signature"] = tc_signature
+                turn_tool_calls.append(persisted_call)
 
                 tool = tools_by_name.get(tc_name)
                 platform_error = False

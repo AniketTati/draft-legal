@@ -132,7 +132,9 @@ jobs:
     name: Production smoke (API + UI)
     needs: deploy
     if: ${{ !inputs.skip-smoke }}
-    runs-on: ubuntu-latest
+    # Playwright 1.59 cannot install Chromium on ubuntu-latest once that
+    # label moved to 26.04. A failed UI smoke auto-rolls the deploy back.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

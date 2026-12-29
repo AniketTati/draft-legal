@@ -33,17 +33,18 @@ MODEL_REGISTRY: list[ModelOption] = [
     ModelOption("openai",    "gpt-4o-mini",         "GPT-4o Mini",         128_000),
     ModelOption("openai",    "gpt-4-turbo",         "GPT-4 Turbo",         128_000),
     # ─── Google ─────────────────────────────────────────────────────────
-    # 2.5 Flash is the ONLY Google model this product uses. Every tier default
-    # in config.py and in the Node router points here. The 1.5 / 2.0 / 2.5-pro
-    # entries were removed rather than left selectable: leaving a model in the
-    # catalogue that nothing selects is how a stray per-org pin quietly puts one
-    # org on a different (and differently-priced) model than everyone else.
-    # _normalise_google below keeps an existing stored pin from 500-ing.
-    ModelOption("google",    "gemini-2.5-flash",    "Gemini 2.5 Flash",    1_000_000),
+    # 3.5 Flash-Lite is the ONLY Google model this product uses. Every tier
+    # default in config.py and in the Node router points here. Retired 1.5 /
+    # 2.0 / 2.5 entries were removed rather than left selectable: leaving a
+    # model in the catalogue that nothing selects is how a stray per-org pin
+    # quietly puts one org on a different (and differently-priced) model than
+    # everyone else. normalise_model below keeps an existing stored pin from
+    # 500-ing.
+    ModelOption("google",    "gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", 1_000_000),
     # ─── OpenRouter ─────────────────────────────────────────────────────
     # Single API key gateway. Model id is the OpenRouter slug
     # ("provider/model") and is passed through verbatim to their /v1.
-    ModelOption("openrouter", "google/gemini-2.5-flash", "Gemini 2.5 Flash (OpenRouter)", 1_000_000),
+    ModelOption("openrouter", "google/gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite (OpenRouter)", 1_000_000),
     ModelOption("openrouter", "openai/gpt-4.1",          "GPT-4.1 (OpenRouter)",          1_000_000),
 ]
 
@@ -57,7 +58,11 @@ _registry_index: dict[tuple[str, str], ModelOption] = {
 
 
 # The one Google model this product runs on.
-GOOGLE_MODEL = "gemini-2.5-flash"
+# gemini-2.5-flash was shut down on 1 December 2026; Google now serves
+# that name with gemini-3.5-flash-lite. normalise_model folds stored pins
+# (org AI config, Cloud Run DEFAULT_MODEL) onto this id so a leftover
+# 2.5 name cannot 500 the next request.
+GOOGLE_MODEL = "gemini-3.5-flash-lite"
 
 
 def normalise_model(provider: str, model_id: str) -> str:
@@ -132,36 +137,24 @@ def build_llm(
         )
 
     if provider == "google":
-        from langchain_google_genai import ChatGoogleGenerativeAI
-        # thinking_budget=0 is load-bearing, not a tuning knob.
-        #
-        # Gemini 2.5 is a thinking model and its hidden reasoning is drawn from
-        # the same output budget as the answer. Against this agent's real system
-        # prompt (~22k chars) plus 30 bound tools, 2.5-flash spends the whole
-        # budget thinking and returns EMPTY — no text, no tool call, finish
-        # reason STOP. The user sees "the model returned an empty response" on
-        # every single turn. Measured directly: with default thinking, no tool
-        # call; with thinking_budget=0, it calls renewal_advice correctly.
-        #
-        # This is the second time thinking-token exhaustion has produced a
-        # confident-looking nothing here — the LLM judge in
-        # scripts/evals/langfuse/scorers.mjs hit the same wall and needed a
-        # bigger budget instead. Flash can disable thinking; 2.5-pro cannot
-        # ("this model only works in thinking mode"), hence the guard.
-        kwargs: dict = {}
-        if model_id.startswith("gemini-2.5-flash"):
-            kwargs["thinking_budget"] = 0
+        from app.gemini_chat import ChatGoogleGenerativeAI
+        # Gemini 3.5 Flash-Lite defaults to thinking_level=minimal, which is
+        # the replacement for the old thinking_budget=0 guard. That guard
+        # cannot stay: the replacement model rejects thinking_budget=0 with
+        # 400 INVALID_ARGUMENT, and 2.5-flash itself is no longer served.
+        # ChatGoogleGenerativeAI here is our subclass — the stock 2.x client
+        # drops thought signatures and the turn after the first tool call
+        # 400s with "Function call is missing a thought_signature".
         return ChatGoogleGenerativeAI(
             model=model_id,
             google_api_key=api_key or settings.google_api_key,
             streaming=streaming,
-            **kwargs,
         )
 
     if provider == "openrouter":
         # OpenRouter speaks the OpenAI Chat Completions schema, so we reuse
         # ChatOpenAI with base_url overridden. model_id is the OpenRouter
-        # slug verbatim ("google/gemini-2.5-flash", "openai/gpt-4.1", ...).
+        # slug verbatim ("google/gemini-3.5-flash-lite", "openai/gpt-4.1", ...).
         from langchain_openai import ChatOpenAI
         return ChatOpenAI(
             model=model_id,
