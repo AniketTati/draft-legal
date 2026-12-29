@@ -52,7 +52,13 @@ const AGENTS_URL = process.env.AGENTS_URL ?? 'http://localhost:8002'
 
 // playbook_check lives on THIS service's internal-ai plugin, not on the Python
 // agents service. Same self-call shape agent-threads.ts uses.
-const API_INTERNAL_URL = process.env.API_URL ?? 'http://localhost:3001'
+//
+// Production Cloud Run listens on PORT=8080, and the dedicated worker-service
+// has no Fastify API of its own. Falling through to :3001 made every
+// extraction save fail with "fetch failed" after the model had already read
+// the contract. API_URL is set on both services in env.api.yaml; the PORT
+// fallback covers a local API process and an in-process worker.
+const API_INTERNAL_URL = process.env.API_URL ?? `http://localhost:${process.env.PORT ?? 3001}`
 const INTERNAL_SECRET  = process.env.INTERNAL_SERVICE_SECRET ?? ''
 
 // ─── detect-binder ────────────────────────────────────────────────────────────
