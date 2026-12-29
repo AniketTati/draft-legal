@@ -75,23 +75,23 @@ _PLATFORM_TIERS: dict[Tier, list[tuple[str, str]]] = {
     "reasoning":  [("anthropic",  "claude-opus-4-7"),
                    ("openai",     "gpt-5"),
                    ("openai",     "gpt-4.1"),
-                   ("google",     "gemini-2.5-pro"),
+                   ("google",     "gemini-3.5-flash-lite"),
                    ("openrouter", "openai/gpt-4.1")],
     "default":    [("anthropic",  "claude-sonnet-4-6"),
                    ("openai",     "gpt-4.1"),
-                   ("google",     "gemini-2.5-pro"),
+                   ("google",     "gemini-3.5-flash-lite"),
                    ("openrouter", "openai/gpt-4.1")],
     "fast":       [("anthropic",  "claude-haiku-4-5"),
                    ("openai",     "gpt-4.1-mini"),
-                   ("google",     "gemini-2.5-flash"),
-                   ("openrouter", "google/gemini-2.5-flash")],
+                   ("google",     "gemini-3.5-flash-lite"),
+                   ("openrouter", "google/gemini-3.5-flash-lite")],
     # embed/rerank/vision are not routed through OpenRouter — the registry has
     # no gateway entry for those model classes.
     "embed":      [("openai",     "text-embedding-3-large"),
                    ("google",     "gemini-embedding-001")],
     "rerank":     [("openai",     "gpt-4.1-mini")],
     "vision_ocr": [("openai",     "gpt-4.1"),
-                   ("google",     "gemini-2.5-pro")],
+                   ("google",     "gemini-3.5-flash-lite")],
 }
 
 _ENV_KEY = {

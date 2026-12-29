@@ -95,14 +95,14 @@ def model_for(provider: str, tier: str = "smart") -> str:
     fast = {
         "openai":     "gpt-4o-mini",
         "anthropic":  "claude-haiku-4-5-20251001",
-        "google":     "gemini-2.5-flash",
-        # OpenRouter — gemini 2.5 flash is the extraction/fast pick.
-        "openrouter": "google/gemini-2.5-flash",
+        "google":     "gemini-3.5-flash-lite",
+        # OpenRouter — gemini 3.5 flash-lite is the extraction/fast pick.
+        "openrouter": "google/gemini-3.5-flash-lite",
     }
     smart = {
         "openai":     "gpt-4o",
         "anthropic":  "claude-sonnet-4-6",
-        "google":     "gemini-2.5-flash",
+        "google":     "gemini-3.5-flash-lite",
         # OpenRouter — gpt-4.1 is the chat/reasoning pick.
         "openrouter": "openai/gpt-4.1",
     }
@@ -116,8 +116,8 @@ def active_model() -> str:
     defaults = {
         "openai":     "gpt-4o-mini",
         "anthropic":  "claude-haiku-4-5-20251001",
-        "google":     "gemini-2.5-flash",
-        "openrouter": "google/gemini-2.5-flash",
+        "google":     "gemini-3.5-flash-lite",
+        "openrouter": "google/gemini-3.5-flash-lite",
     }
     return defaults[p]
 
@@ -128,7 +128,7 @@ def smart_model() -> str:
     best = {
         "openai":     "gpt-4o",
         "anthropic":  "claude-sonnet-4-6",
-        "google":     "gemini-2.5-flash",
+        "google":     "gemini-3.5-flash-lite",
         "openrouter": "openai/gpt-4.1",
     }
     return best[p]
