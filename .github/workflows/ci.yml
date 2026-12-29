@@ -235,7 +235,9 @@ jobs:
   # keeps the coverage-loss gate.
   agent-evals-t2:
     name: Agent evals (tier 2)
-    runs-on: ubuntu-latest
+    # Playwright 1.59 cannot install Chromium on ubuntu-latest once that
+    # label moved to 26.04. Pin the runner that still has a supported image.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: pgvector/pgvector:pg16

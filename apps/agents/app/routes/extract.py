@@ -285,7 +285,10 @@ def _table_html_plain(table: dict) -> tuple[str, str]:
     html_rows: list[str] = []
     for i, row in enumerate(table["rows"]):
         tag = "th" if i == 0 and table["header"] else "td"
-        html_rows.append("<tr>" + "".join(f"<{tag}>{_escape_html(c, quote=False)}</{tag}>" for c in row) + "</tr>")
+        # Newer MuPDF reports a ruled table with empty spacer cells between
+        # the real columns. Plain text already drops those; HTML has to as
+        # well, or a 3-column fee table reads as Plan / "" / Annual fee.
+        html_rows.append("<tr>" + "".join(f"<{tag}>{_escape_html(c, quote=False)}</{tag}>" for c in row if c) + "</tr>")
     plain = "\n".join(" | ".join(c for c in row if c) for row in table["rows"])
     return "<table><tbody>" + "".join(html_rows) + "</tbody></table>", plain
 
