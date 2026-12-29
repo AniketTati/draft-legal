@@ -550,6 +550,7 @@ export function AgentHomePage() {
       // came from, which is precisely the state in which a hallucination is
       // indistinguishable from a grounded answer.
       const toolsByMessage = new Map<string, RailToolCall[]>()
+      const restoredArtifacts: Artifact[] = []
       for (const tc of data.toolCalls ?? []) {
         if (!tc.messageId) continue
         const previewStr = typeof tc.output?.preview === 'string'
@@ -569,6 +570,12 @@ export function AgentHomePage() {
               if (typeof title === 'string' && title) {
                 if (tc.toolName === 'contract_get' || tc.toolName === 'contract_summarize') entityHint = { kind: 'contract', title }
                 else if (tc.toolName === 'counterparty_get' || tc.toolName === 'counterparty_memory') entityHint = { kind: 'counterparty', title }
+              }
+              const artifact = artifactFromToolResult({ name: tc.toolName, result: json })
+              if (artifact) {
+                const existing = artifact.dedupeKey ? restoredArtifacts.findIndex(a => a.dedupeKey === artifact.dedupeKey) : -1
+                if (existing < 0) restoredArtifacts.push(artifact)
+                else restoredArtifacts[existing] = artifact
               }
             }
           } catch { /* truncated or non-JSON preview — the raw chip still renders */ }
@@ -595,6 +602,10 @@ export function AgentHomePage() {
       })))
       setActiveThread({ id: data.id, title: data.title ?? 'New conversation' })
       setSearchParams({ thread: data.id }, { replace: true })
+      // Reloading a thread used to drop the right-hand pane, even when the
+      // stored tool results were enough to rebuild it.
+      setArtifacts(restoredArtifacts)
+      setOpenArtifactId(restoredArtifacts.length ? restoredArtifacts[restoredArtifacts.length - 1].id : null)
     }).catch(() => {
       // Thread not found / archived — defensive: don't wipe in-memory
       // messages (we may have just streamed them), only clean the URL.

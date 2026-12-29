@@ -113,6 +113,73 @@ describe('playbook_check artifact', () => {
   })
 })
 
+describe('approval_list artifact', () => {
+  // Copied from a live approval_list result. The API nests the contract and
+  // the instance; the table columns read flat keys.
+  const LIVE = {
+    name: 'approval_list',
+    result: {
+      items: [
+        {
+          stepId: 's1', stepName: 'Legal', status: 'PENDING',
+          contract: {
+            id: 'cmrqlnh2m0025nj3ntaw122yx',
+            title: 'Salesforce.com – American Express Order Form — amendment',
+            counterpartyName: 'salesforce.com, inc.',
+            value: null, currency: 'USD',
+          },
+          instance: { submittedAt: '2026-07-19T15:44:57.256Z' },
+        },
+        {
+          stepId: 's2', stepName: 'Legal', status: 'PENDING',
+          contract: {
+            id: 'cmrtgqer7000410a5rriz2v13',
+            title: 'Blue Cube & ABC Corporation Master Services Agreement',
+            counterpartyName: 'Blue Cube, Inc.',
+            value: '100000', currency: 'USD',
+          },
+          instance: { submittedAt: '2026-07-20T16:55:14.002Z' },
+        },
+      ],
+      total: 2,
+      scope: 'my-queue',
+    },
+  }
+
+  it('reads contract and instance fields out of the nested approval_list payload', () => {
+    const a = artifactFromToolResult(LIVE) as {
+      rows: Array<Record<string, unknown>>
+      subtitle: string
+      rowHref?: string
+    }
+    expect(a).toBeTruthy()
+    expect(a.subtitle).toBe('2 awaiting your decision')
+    expect(a.rows[0].contractTitle).toBe('Salesforce.com – American Express Order Form — amendment')
+    expect(a.rows[0].counterpartyName).toBe('salesforce.com, inc.')
+    expect(a.rows[0].submittedAt).toBe('2026-07-19T15:44:57.256Z')
+    expect(a.rows[1].contractTitle).toBe('Blue Cube & ABC Corporation Master Services Agreement')
+    expect(a.rows[1].counterpartyName).toBe('Blue Cube, Inc.')
+    expect(a.rows[1].value).toBe(100000)
+    expect(a.rows[1].id).toBe('cmrtgqer7000410a5rriz2v13')
+    expect(a.rowHref).toBe('/contracts/:id')
+  })
+
+  it('still renders a flat payload', () => {
+    const a = artifactFromToolResult({
+      name: 'approval_list',
+      result: {
+        items: [{
+          contractId: 'c1', contractTitle: 'Old MSA', counterpartyName: 'Acme',
+          value: 25000, submittedAt: '2026-01-02T00:00:00Z',
+        }],
+      },
+    }) as { rows: Array<Record<string, unknown>> }
+    expect(a.rows[0].contractTitle).toBe('Old MSA')
+    expect(a.rows[0].value).toBe(25000)
+    expect(a.rows[0].id).toBe('c1')
+  })
+})
+
 describe('search results', () => {
   it('V2 follow-up — lists each contract once, and says when the list is partial', () => {
     const hit = (contractId: string, sectionRef: string) => ({ contractId, contractTitle: `Contract ${contractId}`, sectionRef, excerpt: 'Limitation of Liability…' })

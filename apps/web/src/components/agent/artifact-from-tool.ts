@@ -36,14 +36,50 @@ function stableKey(toolName: string, fingerprint: string): string {
   return `${toolName}::${fingerprint}`
 }
 
+function asRecord(v: unknown): Record<string, unknown> {
+  return v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {}
+}
+
+/** Prisma Decimal values arrive as strings; the table's currency formatter wants a number. */
+function asNumber(v: unknown): number | null {
+  if (typeof v === 'number' && Number.isFinite(v)) return v
+  if (typeof v === 'string' && v.trim() !== '') {
+    const n = Number(v)
+    if (Number.isFinite(n)) return n
+  }
+  return null
+}
+
+/**
+ * approval_list returns nested `{ contract, instance }` rows. The table
+ * columns read flat keys, so a nested payload rendered three real approvals
+ * as dashes.
+ */
+function approvalRow(item: Record<string, unknown>): Record<string, unknown> {
+  const contract = asRecord(item.contract)
+  const instance = asRecord(item.instance)
+  const id = (contract.id ?? item.contractId ?? item.id) as string | undefined
+  return {
+    ...item,
+    id,
+    contractId: id,
+    contractTitle: item.contractTitle ?? contract.title ?? null,
+    counterpartyName: item.counterpartyName ?? contract.counterpartyName ?? null,
+    value: asNumber(item.value ?? contract.value),
+    currency: item.currency ?? contract.currency ?? null,
+    submittedAt: item.submittedAt ?? instance.submittedAt ?? null,
+  }
+}
+
 export function artifactFromToolResult(call: ToolResult): Artifact | null {
   const r = call.result as Record<string, unknown> | undefined
   if (!r) return null
 
   // ── Table artifacts ─────────────────────────────────────────────
   if (call.name === 'approval_list') {
-    const items = (r.items ?? r.data ?? r) as Array<Record<string, unknown>>
-    if (!Array.isArray(items)) return null
+    const raw = (r.items ?? r.data ?? r) as Array<Record<string, unknown>>
+    if (!Array.isArray(raw)) return null
+    const items = raw.map(approvalRow)
     const a: TableArtifact = {
       kind: 'table',
       id: nextId('art'),
@@ -57,7 +93,7 @@ export function artifactFromToolResult(call: ToolResult): Artifact | null {
         { key: 'submittedAt',       label: 'Submitted', align: 'right', format: 'date' },
       ],
       rows: items,
-      rowHref: '/contracts/:contractId',
+      rowHref: '/contracts/:id',
       actions: [
         { id: 'export', label: 'Export CSV', variant: 'secondary', clientAction: 'csv' },
       ],
